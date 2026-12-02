@@ -1,89 +1,141 @@
+
 const { pool } = require('../config/db.js');
 
+// Validar identificadores
+const validarId = (id) => {
+    const idNumerico = Number(id);
+
+    return Number.isInteger(idNumerico) && idNumerico > 0
+        ? idNumerico
+        : null;
+};
+
+// Validar campos de una nota
+const validarNota = (titulo, contenido) => {
+    return (
+        typeof titulo === 'string' &&
+        typeof contenido === 'string' &&
+        titulo.trim().length > 0 &&
+        contenido.trim().length > 0 &&
+        titulo.trim().length <= 150 &&
+        contenido.trim().length <= 5000
+    );
+};
+
+// Validar color hexadecimal
+const validarColor = (color) => {
+    return (
+        typeof color === 'string' &&
+        /^#[0-9A-Fa-f]{6}$/.test(color)
+    );
+};
+
+// OBTENER NOTAS
 const obtenerNotas = async (req, res) => {
     try {
         const resultado = await pool.query(
             'SELECT * FROM notas ORDER BY id DESC'
         );
 
-        res.status(200).json(resultado.rows);
+        return res.status(200).json(resultado.rows);
+
     } catch (error) {
-        res.status(500).json({
-            mensaje: 'Error al obtener las notas',
-            error: error.message,
+        console.error('Error al obtener notas:', error);
+
+        return res.status(500).json({
+            mensaje: 'Error interno al obtener las notas'
         });
     }
 };
 
+// CREAR NOTA
 const crearNota = async (req, res) => {
     const { titulo, contenido, color } = req.body;
 
-    if (!titulo || !contenido) {
+    if (!validarNota(titulo, contenido)) {
         return res.status(400).json({
-            mensaje: 'El titulo y el contenido son obligatorios'
+            mensaje: 'Los datos de la nota no son válidos'
+        });
+    }
+
+    const colorNota = color ?? '#fef08a';
+
+    if (!validarColor(colorNota)) {
+        return res.status(400).json({
+            mensaje: 'El color debe ser un hexadecimal válido'
         });
     }
 
     try {
-        const colorNota = color || '#fef08a';
-
         const consulta = `
             INSERT INTO notas (titulo, contenido, color)
             VALUES ($1, $2, $3)
             RETURNING *
         `;
 
-        const resultado = await pool.query(consulta, [
+        const valores = [
             titulo.trim(),
             contenido.trim(),
-            colorNota,
-        ]);
+            colorNota
+        ];
 
-        res.status(201).json(resultado.rows[0]);
+        const resultado = await pool.query(consulta, valores);
+
+        return res.status(201).json(resultado.rows[0]);
+
     } catch (error) {
-        res.status(500).json({
-            mensaje: 'Error al crear la nota',
-            error: error.message,
+        console.error('Error al crear nota:', error);
+
+        return res.status(500).json({
+            mensaje: 'Error interno al crear la nota'
         });
     }
 };
 
+// ACTUALIZAR NOTA
 const actualizarNota = async (req, res) => {
-    const { id } = req.params;
-    const { titulo, contenido, color } = req.body;
-    const idNumerico = Number(id);
+    const idNumerico = validarId(req.params.id);
 
-    if (!Number.isInteger(idNumerico) || idNumerico <= 0) {
+    const { titulo, contenido, color } = req.body;
+
+    if (!idNumerico) {
         return res.status(400).json({
-            mensaje: 'El ID de la nota debe ser un número entero válido'
+            mensaje: 'El ID debe ser un número entero válido'
         });
     }
 
-    if (
-        typeof titulo !== 'string' ||
-        typeof contenido !== 'string' ||
-        !titulo.trim() ||
-        !contenido.trim()
-    ) {
+    if (!validarNota(titulo, contenido)) {
         return res.status(400).json({
-            mensaje: 'El titulo y el contenido son obligatorios'
+            mensaje: 'Los datos de la nota no son válidos'
+        });
+    }
+
+    const colorFinal = color ?? '#fef08a';
+
+    if (!validarColor(colorFinal)) {
+        return res.status(400).json({
+            mensaje: 'El color debe ser un hexadecimal válido'
         });
     }
 
     try {
-        const colorFinal = color || '#fef08a';
-
         const consulta = `
             UPDATE notas
-            SET titulo = '${titulo}',
-                contenido = '${contenido}',
-                color = '${colorFinal}'
-            WHERE id = ${idNumerico}
+            SET titulo = $1,
+                contenido = $2,
+                color = $3
+            WHERE id = $4
             RETURNING *
         `;
 
-        const resultado = await pool.query(consulta);
+        const valores = [
+            titulo.trim(),
+            contenido.trim(),
+            colorFinal,
+            idNumerico
+        ];
 
+        const resultado = await pool.query(consulta, valores);
 
         if (resultado.rowCount === 0) {
             return res.status(404).json({
@@ -91,80 +143,36 @@ const actualizarNota = async (req, res) => {
             });
         }
 
-        res.status(200).json(resultado.rows[0]);
+        return res.status(200).json(resultado.rows[0]);
+
     } catch (error) {
-        console.error('Error en actualizarNota:', error);
-        res.status(500).json({
+        console.error('Error al actualizar nota:', error);
+
+        return res.status(500).json({
             mensaje: 'Error interno al actualizar la nota'
         });
     }
 };
 
-const actualizarNota1 = async (req, res) => {
-    const { id } = req.params;
-    const { titulo, contenido, color } = req.body;
-    const idNumerico = Number(id);
-
-    if (!Number.isInteger(idNumerico) || idNumerico <= 0) {
-        return res.status(400).json({
-            mensaje: 'El ID de la nota debe ser un número entero válido'
-        });
-    }
-
-    if (
-        typeof titulo !== 'string' ||
-        typeof contenido !== 'string' ||
-        !titulo.trim() ||
-        !contenido.trim()
-    ) {
-        return res.status(400).json({
-            mensaje: 'El titulo y el contenido son obligatorios'
-        });
-    }
-
-    try {
-        const colorFinal = color || '#fef08a';
-
-        const consulta = `
-            UPDATE notas
-            SET titulo = '${titulo}',
-                contenido = '${contenido}',
-                color = '${colorFinal}'
-            WHERE id = ${idNumerico}
-            RETURNING *
-        `;
-
-        const resultado = await pool.query(consulta);
-
-
-        if (resultado.rowCount === 0) {
-            return res.status(404).json({
-                mensaje: 'Nota no encontrada'
-            });
-        }
-
-        res.status(200).json(resultado.rows[0]);
-    } catch (error) {
-        console.error('Error en actualizarNota:', error);
-        res.status(500).json({
-            mensaje: 'Error interno al actualizar la nota'
-        });
-    }
-};
-
+// ELIMINAR NOTA
 const eliminarNota = async (req, res) => {
-    const { id } = req.params;
-    const idNumerico = Number(id);
+    const idNumerico = validarId(req.params.id);
 
-    if (!Number.isInteger(idNumerico) || idNumerico <= 0) {
+    if (!idNumerico) {
         return res.status(400).json({
-            mensaje: 'El ID de la nota debe ser un número entero válido'
+            mensaje: 'El ID debe ser un número entero válido'
         });
     }
 
     try {
+        const consulta = `
+            DELETE FROM notas
+            WHERE id = $1
+            RETURNING *
+        `;
+
         const resultado = await pool.query(
-            'DELETE FROM notas WHERE id = $1 RETURNING *',
+            consulta,
             [idNumerico]
         );
 
@@ -174,18 +182,21 @@ const eliminarNota = async (req, res) => {
             });
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             mensaje: 'Nota eliminada correctamente',
             nota: resultado.rows[0]
         });
+
     } catch (error) {
-        console.error('Error en eliminarNota:', error);
-        res.status(500).json({
+        console.error('Error al eliminar nota:', error);
+
+        return res.status(500).json({
             mensaje: 'Error interno al eliminar la nota'
         });
     }
 };
 
+// EXPORTAR CONTROLADORES
 module.exports = {
     obtenerNotas,
     crearNota,
