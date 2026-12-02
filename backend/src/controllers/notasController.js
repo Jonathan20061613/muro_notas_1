@@ -54,26 +54,6 @@ const actualizarNota = async (req, res) => {
     const { id } = req.params;
     const { titulo, contenido, color } = req.body;
 
-    const idNumerico = Number(id);
-    if (!Number.isInteger(idNumerico) || idNumerico <= 0) {
-        return res.status(400).json({
-            mensaje: 'El ID de la nota debe ser un número entero válido'
-        });
-    }
-
-    if (typeof titulo !== 'string' || !titulo.trim() || typeof contenido !== 'string' || !contenido.trim()) {
-        return res.status(400).json({
-            mensaje: 'El título y el contenido son obligatorios y deben ser texto válido'
-        });
-    }
-
-    const colorFinal = color || COLORES_PERMITIDOS[0];
-    if (!COLORES_PERMITIDOS.includes(colorFinal)) {
-        return res.status(400).json({
-            mensaje: 'Color no permitido'
-        });
-    }
-
     try {
         const consulta = `
             UPDATE notas

@@ -7,6 +7,8 @@ require('./src/config/db');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const apiKeyEsperada = 'mi-api-key-de-prueba-12345';
+
 app.use(cors());
 app.use(express.json());
 
