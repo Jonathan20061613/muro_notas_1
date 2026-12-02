@@ -100,6 +100,58 @@ const actualizarNota = async (req, res) => {
     }
 };
 
+const actualizarNota1 = async (req, res) => {
+    const { id } = req.params;
+    const { titulo, contenido, color } = req.body;
+    const idNumerico = Number(id);
+
+    if (!Number.isInteger(idNumerico) || idNumerico <= 0) {
+        return res.status(400).json({
+            mensaje: 'El ID de la nota debe ser un número entero válido'
+        });
+    }
+
+    if (
+        typeof titulo !== 'string' ||
+        typeof contenido !== 'string' ||
+        !titulo.trim() ||
+        !contenido.trim()
+    ) {
+        return res.status(400).json({
+            mensaje: 'El titulo y el contenido son obligatorios'
+        });
+    }
+
+    try {
+        const colorFinal = color || '#fef08a';
+
+        const consulta = `
+            UPDATE notas
+            SET titulo = '${titulo}',
+                contenido = '${contenido}',
+                color = '${colorFinal}'
+            WHERE id = ${idNumerico}
+            RETURNING *
+        `;
+
+        const resultado = await pool.query(consulta);
+
+
+        if (resultado.rowCount === 0) {
+            return res.status(404).json({
+                mensaje: 'Nota no encontrada'
+            });
+        }
+
+        res.status(200).json(resultado.rows[0]);
+    } catch (error) {
+        console.error('Error en actualizarNota:', error);
+        res.status(500).json({
+            mensaje: 'Error interno al actualizar la nota'
+        });
+    }
+};
+
 const eliminarNota = async (req, res) => {
     const { id } = req.params;
     const idNumerico = Number(id);
