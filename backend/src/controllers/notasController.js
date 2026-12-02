@@ -75,17 +75,15 @@ const actualizarNota = async (req, res) => {
 
         const consulta = `
             UPDATE notas
-            SET titulo = $1, contenido = $2, color = $3
-            WHERE id = $4
+            SET titulo = '${titulo}',
+                contenido = '${contenido}',
+                color = '${colorFinal}'
+            WHERE id = ${idNumerico}
             RETURNING *
         `;
 
-        const resultado = await pool.query(consulta, [
-            titulo.trim(),
-            contenido.trim(),
-            colorFinal,
-            idNumerico
-        ]);
+        const resultado = await pool.query(consulta);
+
 
         if (resultado.rowCount === 0) {
             return res.status(404).json({
